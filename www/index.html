@@ -8,35 +8,92 @@
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%;background:#000;color:#fff;font-family:system-ui,sans-serif;overflow:hidden}
   #video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
-  #info{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;
+  #info{position:fixed;left:0;right:64px;top:0;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 14px;
     background:linear-gradient(#000c,#0000);font-size:13px;line-height:1.45;pointer-events:none}
   #info b{font-size:15px}
+  #side{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 10px);display:flex;flex-direction:column;gap:10px}
+  #side button{width:46px;height:46px;padding:0;font-size:20px}
+  #tagrow{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 118px);display:flex;justify-content:center}
+  select{background:#000a;color:#fff;border:1px solid #fff5;border-radius:20px;padding:8px 14px;font-size:15px}
   #bar{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-around;
     padding:16px 10px calc(env(safe-area-inset-bottom,0px) + 18px);background:linear-gradient(#0000,#000b)}
   button{border:0;font:inherit;color:#fff;background:#ffffff26;border-radius:50px;padding:12px 18px;font-size:15px}
   #shot{width:74px;height:74px;padding:0;background:#fff;border:5px solid #ffffff80;background-clip:padding-box}
   #shot:active{transform:scale(.92)}
-  #preview{position:fixed;inset:0;background:#000;display:none;flex-direction:column}
+  .modal{position:fixed;inset:0;background:#111;display:none;flex-direction:column;z-index:5}
+  .modal header{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;font-size:18px;font-weight:600;border-bottom:1px solid #fff2}
+  .modal .body{flex:1;overflow:auto;padding:14px 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
+  label{display:block;margin:14px 0 6px;font-size:14px;color:#ccc}
+  input[type=text]{width:100%;padding:11px 12px;border-radius:10px;border:1px solid #fff3;background:#1d1d1d;color:#fff;font-size:16px}
+  .chk{display:flex;align-items:center;gap:10px;margin:16px 0;font-size:16px}
+  .chk input{width:20px;height:20px}
+  .primary{background:#1fa463}
+  .danger{background:#c0392b}
+  .row{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+  #logoPrev{max-height:70px;max-width:100%;display:block;margin-top:10px;background:#fff3;border-radius:8px}
+  .entry{padding:10px 0;border-bottom:1px solid #fff2;font-size:14px;line-height:1.45}
+  .entry small{color:#aaa;display:block}
+  .entry b{color:#7fe3b0}
+  #preview{position:fixed;inset:0;background:#000;display:none;flex-direction:column;z-index:4}
   #preview img{flex:1;min-height:0;width:100%;object-fit:contain}
   #pbar{display:flex;gap:10px;justify-content:center;padding:14px 10px calc(env(safe-area-inset-bottom,0px) + 16px)}
-  #pbar button.main{background:#1fa463}
-  #msg{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);background:#000c;padding:8px 14px;border-radius:10px;font-size:14px;display:none;max-width:90%;text-align:center}
+  #msg{position:fixed;left:50%;bottom:190px;transform:translateX(-50%);background:#000d;padding:8px 14px;border-radius:10px;font-size:14px;display:none;max-width:90%;text-align:center;z-index:9}
 </style>
 </head>
 <body>
 <video id="video" autoplay playsinline muted></video>
 <div id="info"><b id="iLoc">இடம் தேடுகிறது…</b><br><span id="iAddr"></span><br><span id="iTime"></span></div>
+<div id="side">
+  <button id="btnSet" aria-label="Settings">⚙</button>
+  <button id="btnLog" aria-label="Log">📋</button>
+</div>
 <div id="msg"></div>
+<div id="tagrow">
+  <select id="tag">
+    <option>Photo</option><option>Check-in</option><option>Check-out</option><option>Visit</option><option>Delivery</option>
+  </select>
+</div>
 <div id="bar">
   <button id="flip">🔄 மாற்று</button>
   <button id="shot" aria-label="படம் எடு"></button>
   <button id="refresh">📍 இடம்</button>
 </div>
+
 <div id="preview">
   <img id="pimg" alt="">
   <div id="pbar">
     <button id="retake">மீண்டும்</button>
-    <button id="share" class="main">சேமி / பகிர்</button>
+    <button id="share" class="primary">பகிர் (WhatsApp…)</button>
+  </div>
+</div>
+
+<div id="settings" class="modal">
+  <header><span>அமைப்புகள்</span><button id="setClose">✕</button></header>
+  <div class="body">
+    <label>கடை / நிறுவனப் பெயர் (ஸ்டாம்பில் வரும்)</label>
+    <input type="text" id="sCompany" placeholder="SHAN WEB STUDIO">
+    <label>குறிப்பு (Note) – ஒவ்வொரு போட்டோவிலும்</label>
+    <input type="text" id="sNote" placeholder="எ.கா. Site: Vedaranyam">
+    <div class="chk"><input type="checkbox" id="sMap"><span>சிறிய மேப் படம் காட்டு (இணையம் வேண்டும்)</span></div>
+    <div class="chk"><input type="checkbox" id="sLogoOn"><span>லோகோ காட்டு</span></div>
+    <label>லோகோ தேர்வு</label>
+    <input type="file" id="sLogoFile" accept="image/*">
+    <img id="logoPrev" alt="" style="display:none">
+    <div class="row">
+      <button id="logoClear">லோகோ நீக்கு</button>
+      <button id="setSave" class="primary">சேமி</button>
+    </div>
+  </div>
+</div>
+
+<div id="logview" class="modal">
+  <header><span>பதிவுகள் (Log)</span><button id="logClose">✕</button></header>
+  <div class="body">
+    <div class="row" style="margin-top:0">
+      <button id="logCsv" class="primary">CSV பகிர்</button>
+      <button id="logClear" class="danger">அனைத்தையும் அழி</button>
+    </div>
+    <div id="logList"></div>
   </div>
 </div>
 <canvas id="cv" style="display:none"></canvas>
@@ -44,12 +101,23 @@
 <script>
 const $ = id => document.getElementById(id);
 const video = $('video'), cv = $('cv');
-let stream = null, facing = 'environment';
-let pos = null, address = '', lastGeo = null, lastBlob = null;
-
+const P = () => (window.Capacitor && window.Capacitor.Plugins) || {};
+const LS = {
+  get(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } },
+  set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } }
+};
+const fmt = d => d.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'medium'});
 function toast(t, ms=2500){ const m=$('msg'); m.textContent=t; m.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>m.style.display='none',ms); }
 
+let cfg = Object.assign({company:'',note:'',showMap:true,showLogo:true,logo:''}, LS.get('cfg',{}));
+let logoImg = null;
+function loadLogo(){ logoImg=null; if(cfg.logo){ const i=new Image(); i.onload=()=>{logoImg=i;}; i.src=cfg.logo; } }
+loadLogo();
+$('tag').value = LS.get('tag','Photo');
+$('tag').onchange = ()=>LS.set('tag',$('tag').value);
+
 /* ---------- Camera ---------- */
+let stream=null, facing='environment';
 async function startCamera(){
   try{
     if(stream) stream.getTracks().forEach(t=>t.stop());
@@ -60,7 +128,8 @@ async function startCamera(){
 }
 $('flip').onclick = ()=>{ facing = facing==='environment' ? 'user' : 'environment'; startCamera(); };
 
-/* ---------- GPS ---------- */
+/* ---------- GPS + address + mini map ---------- */
+let pos=null, address='', lastGeo=null, mapCv=null, mapToken=0;
 function dist(a,b){ const R=6371000, r=x=>x*Math.PI/180;
   const dLa=r(b.lat-a.lat), dLo=r(b.lon-a.lon);
   const h=Math.sin(dLa/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLo/2)**2;
@@ -70,83 +139,191 @@ async function reverseGeo(lat, lon){
   try{
     const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=en&lat=${lat}&lon=${lon}`);
     const j = await r.json();
-    address = j.display_name || '';
-  }catch(e){ /* offline: address stays as is */ }
+    if(j.display_name) address = j.display_name;
+  }catch(e){}
   $('iAddr').textContent = address;
+}
+
+async function buildMap(lat, lon){
+  const token = ++mapToken, S=300, T=240, z=17, n=2**z;
+  const x=(lon+180)/360*n, lr=lat*Math.PI/180;
+  const y=(1-Math.log(Math.tan(lr)+1/Math.cos(lr))/Math.PI)/2*n;
+  const tx=Math.floor(x), ty=Math.floor(y);
+  const c=document.createElement('canvas'); c.width=c.height=S;
+  const g=c.getContext('2d'); g.fillStyle='#dfe3e8'; g.fillRect(0,0,S,S);
+  const jobs=[];
+  for(let dx=-1;dx<=1;dx++) for(let dy=-1;dy<=1;dy++){
+    jobs.push(new Promise(res=>{
+      const im=new Image(); im.crossOrigin='anonymous';
+      const to=setTimeout(res,5000);
+      im.onload=()=>{ clearTimeout(to); g.drawImage(im,S/2+(tx+dx-x)*T,S/2+(ty+dy-y)*T,T,T); res(); };
+      im.onerror=()=>{ clearTimeout(to); res(); };
+      im.src=`https://tile.openstreetmap.org/${z}/${tx+dx}/${ty+dy}.png`;
+    }));
+  }
+  await Promise.all(jobs);
+  if(token!==mapToken) return;
+  g.fillStyle='#e5484d'; g.strokeStyle='#fff'; g.lineWidth=4;
+  g.beginPath(); g.arc(S/2,S/2,14,0,Math.PI*2); g.fill(); g.stroke();
+  g.fillStyle='#000a'; g.font='12px sans-serif'; g.fillText('© OpenStreetMap',S-108,S-8);
+  mapCv=c;
 }
 
 function onPos(p){
   pos = { lat:p.coords.latitude, lon:p.coords.longitude, acc:p.coords.accuracy, alt:p.coords.altitude };
   $('iLoc').textContent = `Lat ${pos.lat.toFixed(6)}   Long ${pos.lon.toFixed(6)}  (±${Math.round(pos.acc)} m)`;
-  if(!lastGeo || dist(lastGeo,pos) > 30){ lastGeo = {lat:pos.lat, lon:pos.lon}; reverseGeo(pos.lat,pos.lon); }
+  if(!lastGeo || dist(lastGeo,pos) > 30){
+    lastGeo = {lat:pos.lat, lon:pos.lon};
+    reverseGeo(pos.lat,pos.lon);
+    if(cfg.showMap) buildMap(pos.lat,pos.lon);
+  }
 }
-function onPosErr(e){ $('iLoc').textContent = 'GPS கிடைக்கவில்லை – Location ON செய்யவும்'; }
-let watchId = null;
+function onPosErr(){ $('iLoc').textContent = 'GPS கிடைக்கவில்லை – Location ON செய்யவும்'; }
+let watchId=null;
 function startGPS(){
   if(watchId!==null) navigator.geolocation.clearWatch(watchId);
   watchId = navigator.geolocation.watchPosition(onPos, onPosErr, {enableHighAccuracy:true, maximumAge:2000, timeout:20000});
 }
 $('refresh').onclick = ()=>{ lastGeo=null; startGPS(); toast('இடம் புதுப்பிக்கப்படுகிறது…'); };
+setInterval(()=>{ $('iTime').textContent = fmt(new Date()); }, 1000);
 
-setInterval(()=>{ $('iTime').textContent = new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'medium'}); }, 1000);
-
-/* ---------- Capture with stamp ---------- */
+/* ---------- Helpers ---------- */
 function wrap(ctx, text, maxW){
-  const words = text.split(' '), lines=[]; let cur='';
-  for(const w of words){ const t = cur ? cur+' '+w : w;
-    if(ctx.measureText(t).width > maxW && cur){ lines.push(cur); cur=w; } else cur=t; }
+  const words=text.split(' '), lines=[]; let cur='';
+  for(const w of words){ const t=cur?cur+' '+w:w;
+    if(ctx.measureText(t).width>maxW && cur){ lines.push(cur); cur=w; } else cur=t; }
   if(cur) lines.push(cur); return lines;
 }
+const blobToB64 = b => new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result.split(',')[1]); r.onerror=rej; r.readAsDataURL(b); });
+const canvasBlob = (c,q) => new Promise(res=>c.toBlob(res,'image/jpeg',q));
+const pad2 = n => String(n).padStart(2,'0');
+const fileStamp = d => `${d.getFullYear()}${pad2(d.getMonth()+1)}${pad2(d.getDate())}_${pad2(d.getHours())}${pad2(d.getMinutes())}${pad2(d.getSeconds())}`;
 
-$('shot').onclick = ()=>{
+/* ---------- Capture ---------- */
+let lastBlob=null, lastName='';
+$('shot').onclick = async ()=>{
   if(!video.videoWidth){ toast('கேமரா தயாராகவில்லை'); return; }
-  const w = video.videoWidth, h = video.videoHeight;
-  cv.width = w; cv.height = h;
-  const ctx = cv.getContext('2d');
-  ctx.drawImage(video, 0, 0, w, h);
+  const now=new Date(), tag=$('tag').value;
+  const w=video.videoWidth, h=video.videoHeight;
+  cv.width=w; cv.height=h;
+  const ctx=cv.getContext('2d');
+  ctx.drawImage(video,0,0,w,h);
 
-  const fs = Math.round(Math.min(w,h)/28), pad = fs*0.7, lh = fs*1.35;
-  ctx.font = `${fs}px sans-serif`;
-  const lines = [];
-  if(address) lines.push(...wrap(ctx, address, w - pad*2).slice(0,3));
-  lines.push(pos ? `Lat: ${pos.lat.toFixed(6)}   Long: ${pos.lon.toFixed(6)}` : 'Location not available');
-  if(pos) lines.push(`Accuracy: ±${Math.round(pos.acc)} m` + (pos.alt!=null ? `   Alt: ${Math.round(pos.alt)} m` : ''));
-  lines.push(new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'medium'}));
+  const fs=Math.round(Math.min(w,h)/28), pad=fs*0.7, lh=fs*1.35;
+  const useMap = cfg.showMap && mapCv;
+  const mapSz = useMap ? Math.round(fs*7) : 0;
+  const textW = w - pad*2 - (useMap ? mapSz+pad : 0);
 
-  const bh = lines.length*lh + pad*1.4;
-  ctx.fillStyle = 'rgba(0,0,0,.6)';
-  ctx.fillRect(0, h-bh, w, bh);
-  ctx.fillStyle = '#fff'; ctx.textBaseline = 'top';
-  lines.forEach((l,i)=> ctx.fillText(l, pad, h-bh+pad*0.7+i*lh));
+  ctx.font=`${fs}px sans-serif`;
+  const L=[];
+  if(cfg.company) L.push({t:cfg.company,b:true});
+  L.push({t:(tag!=='Photo' ? tag.toUpperCase()+'  |  ' : '')+fmt(now)});
+  if(address) wrap(ctx,address,textW).slice(0,3).forEach(t=>L.push({t}));
+  L.push({t: pos ? `Lat: ${pos.lat.toFixed(6)}   Long: ${pos.lon.toFixed(6)}` : 'Location not available'});
+  if(pos) L.push({t:`Accuracy: ±${Math.round(pos.acc)} m`+(pos.alt!=null?`   Alt: ${Math.round(pos.alt)} m`:'')});
+  if(cfg.note) wrap(ctx,cfg.note,textW).slice(0,2).forEach(t=>L.push({t}));
 
-  cv.toBlob(b=>{
-    lastBlob = b;
-    $('pimg').src = URL.createObjectURL(b);
-    $('preview').style.display = 'flex';
-  }, 'image/jpeg', 0.92);
+  const bh = Math.max(L.length*lh + pad*1.4, useMap ? mapSz + pad*2 : 0);
+  ctx.fillStyle='rgba(0,0,0,.62)'; ctx.fillRect(0,h-bh,w,bh);
+  ctx.fillStyle='#fff'; ctx.textBaseline='top';
+  L.forEach((l,i)=>{ ctx.font=(l.b?'bold ':'')+`${l.b?fs*1.15:fs}px sans-serif`; ctx.fillText(l.t,pad,h-bh+pad*0.7+i*lh); });
+
+  if(useMap){
+    const mx=w-pad-mapSz, my=h-bh+(bh-mapSz)/2;
+    ctx.drawImage(mapCv,mx,my,mapSz,mapSz);
+    ctx.strokeStyle='#fff'; ctx.lineWidth=Math.max(2,fs/10); ctx.strokeRect(mx,my,mapSz,mapSz);
+  }
+  if(cfg.showLogo && logoImg){
+    const lhh=fs*3.4, lw=logoImg.width*(lhh/logoImg.height);
+    ctx.shadowColor='#0008'; ctx.shadowBlur=6;
+    ctx.drawImage(logoImg,pad,pad,lw,lhh); ctx.shadowBlur=0;
+  }
+
+  const blob = await canvasBlob(cv,0.92);
+  lastBlob=blob; lastName=`GPS_${fileStamp(now)}.jpg`;
+  $('pimg').src=URL.createObjectURL(blob);
+  $('preview').style.display='flex';
+
+  // auto save to Gallery
+  let saved=false;
+  try{
+    if(P().Gallery){ await P().Gallery.savePhoto({data:await blobToB64(blob), name:lastName}); saved=true; }
+  }catch(e){ toast('Gallery சேமிப்பு தோல்வி: '+(e.message||e),4000); }
+  if(saved) toast('Gallery-ல் சேமிக்கப்பட்டது ✔ (Pictures/GPS Camera)');
+
+  // log entry
+  const log=LS.get('log',[]);
+  log.push({t:now.toISOString(),tag,company:cfg.company,lat:pos?pos.lat:'',lon:pos?pos.lon:'',acc:pos?Math.round(pos.acc):'',addr:address,note:cfg.note,file:lastName});
+  LS.set('log',log.slice(-500));
 };
-
 $('retake').onclick = ()=>{ $('preview').style.display='none'; };
 
-/* ---------- Save / Share ---------- */
-function blobToBase64(b){ return new Promise((res,rej)=>{ const r=new FileReader();
-  r.onload=()=>res(r.result.split(',')[1]); r.onerror=rej; r.readAsDataURL(b); }); }
-
+async function shareFile(name, data, mime, encoding){
+  const pl=P();
+  if(pl.Filesystem && pl.Share){
+    const opts={path:name,data,directory:'CACHE'}; if(encoding) opts.encoding=encoding;
+    const f=await pl.Filesystem.writeFile(opts);
+    await pl.Share.share({title:name,files:[f.uri]});
+  }else{
+    const blob = typeof data==='string' && !encoding ? await (await fetch(`data:${mime};base64,${data}`)).blob() : new Blob([data],{type:mime});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click();
+  }
+}
 $('share').onclick = async ()=>{
   if(!lastBlob) return;
-  const name = 'GPS_' + new Date().toISOString().replace(/[:.]/g,'-') + '.jpg';
-  try{
-    const P = window.Capacitor && window.Capacitor.Plugins;
-    if(P && P.Filesystem && P.Share){
-      const data = await blobToBase64(lastBlob);
-      const f = await P.Filesystem.writeFile({ path:name, data, directory:'CACHE' });
-      await P.Share.share({ title:'GPS Photo', files:[f.uri] });
-    }else if(navigator.canShare && navigator.canShare({files:[new File([lastBlob],name,{type:'image/jpeg'})]})){
-      await navigator.share({ files:[new File([lastBlob],name,{type:'image/jpeg'})] });
-    }else{
-      const a=document.createElement('a'); a.href=URL.createObjectURL(lastBlob); a.download=name; a.click();
-    }
-  }catch(e){ if(!String(e).includes('cancel')) toast('பகிர முடியவில்லை: '+e.message, 4000); }
+  try{ await shareFile(lastName, await blobToB64(lastBlob), 'image/jpeg'); }
+  catch(e){ if(!String(e).toLowerCase().includes('cancel')) toast('பகிர முடியவில்லை: '+(e.message||e),4000); }
+};
+
+/* ---------- Settings ---------- */
+function openSettings(){
+  $('sCompany').value=cfg.company; $('sNote').value=cfg.note;
+  $('sMap').checked=cfg.showMap; $('sLogoOn').checked=cfg.showLogo;
+  const lp=$('logoPrev'); if(cfg.logo){ lp.src=cfg.logo; lp.style.display='block'; } else lp.style.display='none';
+  $('settings').style.display='flex';
+}
+$('btnSet').onclick=openSettings;
+$('setClose').onclick=()=>{ $('settings').style.display='none'; };
+$('sLogoFile').onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ const im=new Image(); im.onload=()=>{
+    const s=Math.min(1,256/Math.max(im.width,im.height));
+    const c=document.createElement('canvas'); c.width=Math.round(im.width*s); c.height=Math.round(im.height*s);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    cfg.logo=c.toDataURL('image/png'); $('logoPrev').src=cfg.logo; $('logoPrev').style.display='block';
+  }; im.src=r.result; };
+  r.readAsDataURL(f);
+};
+$('logoClear').onclick=()=>{ cfg.logo=''; $('logoPrev').style.display='none'; $('sLogoFile').value=''; };
+$('setSave').onclick=()=>{
+  cfg.company=$('sCompany').value.trim(); cfg.note=$('sNote').value.trim();
+  cfg.showMap=$('sMap').checked; cfg.showLogo=$('sLogoOn').checked;
+  LS.set('cfg',cfg); loadLogo();
+  if(cfg.showMap && pos && !mapCv) buildMap(pos.lat,pos.lon);
+  $('settings').style.display='none'; toast('சேமிக்கப்பட்டது ✔');
+};
+
+/* ---------- Log ---------- */
+function esc(s){ return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function renderLog(){
+  const log=LS.get('log',[]).slice().reverse();
+  $('logList').innerHTML = log.length ? log.map(e=>`
+    <div class="entry"><b>${esc(e.tag)}</b> – ${esc(fmt(new Date(e.t)))}
+      <small>${esc(e.company||'')} ${esc(e.note||'')}</small>
+      <small>${e.lat!==''?esc(Number(e.lat).toFixed(6)+', '+Number(e.lon).toFixed(6)):'No GPS'}</small>
+      <small>${esc(e.addr||'')}</small></div>`).join('') : '<p style="margin-top:20px;color:#aaa">இன்னும் பதிவுகள் இல்லை. போட்டோ எடுத்தால் இங்கே வரும்.</p>';
+}
+$('btnLog').onclick=()=>{ renderLog(); $('logview').style.display='flex'; };
+$('logClose').onclick=()=>{ $('logview').style.display='none'; };
+$('logClear').onclick=()=>{ if(confirm('அனைத்துப் பதிவுகளையும் அழிக்கவா? (Gallery படங்கள் அழியாது)')){ LS.set('log',[]); renderLog(); } };
+$('logCsv').onclick=async ()=>{
+  const log=LS.get('log',[]); if(!log.length){ toast('பதிவுகள் இல்லை'); return; }
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=[['Time','Tag','Company','Latitude','Longitude','Accuracy_m','Address','Note','File'].join(',')]
+    .concat(log.map(e=>[fmt(new Date(e.t)),e.tag,e.company,e.lat,e.lon,e.acc,e.addr,e.note,e.file].map(q).join(',')));
+  try{ await shareFile(`GPS_log_${fileStamp(new Date())}.csv`,'\ufeff'+rows.join('\n'),'text/csv','utf8'); }
+  catch(e){ if(!String(e).toLowerCase().includes('cancel')) toast('பகிர முடியவில்லை: '+(e.message||e),4000); }
 };
 
 startCamera();

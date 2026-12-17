@@ -22,7 +22,14 @@ jobs:
         run: npx cap add android
       - name: Add permissions
         run: |
-          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n</manifest>#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />\n</manifest>#' android/app/src/main/AndroidManifest.xml
+      - name: Add gallery plugin (native code)
+        run: cp native/*.java android/app/src/main/java/com/shan/gpscamera/
+      - name: Generate app icon
+        continue-on-error: true
+        run: |
+          npm install --no-save @capacitor/assets@3.0.5
+          npx capacitor-assets generate --android
       - name: Sync web files
         run: npx cap sync android
       - name: Build debug APK
