@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GPS Camera</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#000;color:#fff;font-family:system-ui,sans-serif;overflow:hidden}
+  #video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+  #info{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;
+    background:linear-gradient(#000c,#0000);font-size:13px;line-height:1.45;pointer-events:none}
+  #info b{font-size:15px}
+  #bar{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-around;
+    padding:16px 10px calc(env(safe-area-inset-bottom,0px) + 18px);background:linear-gradient(#0000,#000b)}
+  button{border:0;font:inherit;color:#fff;background:#ffffff26;border-radius:50px;padding:12px 18px;font-size:15px}
+  #shot{width:74px;height:74px;padding:0;background:#fff;border:5px solid #ffffff80;background-clip:padding-box}
+  #shot:active{transform:scale(.92)}
+  #preview{position:fixed;inset:0;background:#000;display:none;flex-direction:column}
+  #preview img{flex:1;min-height:0;width:100%;object-fit:contain}
+  #pbar{display:flex;gap:10px;justify-content:center;padding:14px 10px calc(env(safe-area-inset-bottom,0px) + 16px)}
+  #pbar button.main{background:#1fa463}
+  #msg{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);background:#000c;padding:8px 14px;border-radius:10px;font-size:14px;display:none;max-width:90%;text-align:center}
+</style>
+</head>
+<body>
+<video id="video" autoplay playsinline muted></video>
+<div id="info"><b id="iLoc">இடம் தேடுகிறது…</b><br><span id="iAddr"></span><br><span id="iTime"></span></div>
+<div id="msg"></div>
+<div id="bar">
+  <button id="flip">🔄 மாற்று</button>
+  <button id="shot" aria-label="படம் எடு"></button>
+  <button id="refresh">📍 இடம்</button>
+</div>
+<div id="preview">
+  <img id="pimg" alt="">
+  <div id="pbar">
+    <button id="retake">மீண்டும்</button>
+    <button id="share" class="main">சேமி / பகிர்</button>
+  </div>
+</div>
+<canvas id="cv" style="display:none"></canvas>
+
+<script>
+const $ = id => document.getElementById(id);
+const video = $('video'), cv = $('cv');
+let stream = null, facing = 'environment';
+let pos = null, address = '', lastGeo = null, lastBlob = null;
+
+function toast(t, ms=2500){ const m=$('msg'); m.textContent=t; m.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>m.style.display='none',ms); }
+
+/* ---------- Camera ---------- */
+async function startCamera(){
+  try{
+    if(stream) stream.getTracks().forEach(t=>t.stop());
+    stream = await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:{ideal:facing}, width:{ideal:1920}, height:{ideal:1080}}, audio:false });
+    video.srcObject = stream;
+  }catch(e){ toast('கேமரா அனுமதி கொடுக்கவும்: '+e.message, 5000); }
+}
+$('flip').onclick = ()=>{ facing = facing==='environment' ? 'user' : 'environment'; startCamera(); };
+
+/* ---------- GPS ---------- */
+function dist(a,b){ const R=6371000, r=x=>x*Math.PI/180;
+  const dLa=r(b.lat-a.lat), dLo=r(b.lon-a.lon);
+  const h=Math.sin(dLa/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLo/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h)); }
+
+async function reverseGeo(lat, lon){
+  try{
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=en&lat=${lat}&lon=${lon}`);
+    const j = await r.json();
+    address = j.display_name || '';
+  }catch(e){ /* offline: address stays as is */ }
+  $('iAddr').textContent = address;
+}
+
+function onPos(p){
+  pos = { lat:p.coords.latitude, lon:p.coords.longitude, acc:p.coords.accuracy, alt:p.coords.altitude };
+  $('iLoc').textContent = `Lat ${pos.lat.toFixed(6)}   Long ${pos.lon.toFixed(6)}  (±${Math.round(pos.acc)} m)`;
+  if(!lastGeo || dist(lastGeo,pos) > 30){ lastGeo = {lat:pos.lat, lon:pos.lon}; reverseGeo(pos.lat,pos.lon); }
+}
+function onPosErr(e){ $('iLoc').textContent = 'GPS கிடைக்கவில்லை – Location ON செய்யவும்'; }
+let watchId = null;
+function startGPS(){
+  if(watchId!==null) navigator.geolocation.clearWatch(watchId);
+  watchId = navigator.geolocation.watchPosition(onPos, onPosErr, {enableHighAccuracy:true, maximumAge:2000, timeout:20000});
+}
+$('refresh').onclick = ()=>{ lastGeo=null; startGPS(); toast('இடம் புதுப்பிக்கப்படுகிறது…'); };
+
+setInterval(()=>{ $('iTime').textContent = new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'medium'}); }, 1000);
+
+/* ---------- Capture with stamp ---------- */
+function wrap(ctx, text, maxW){
+  const words = text.split(' '), lines=[]; let cur='';
+  for(const w of words){ const t = cur ? cur+' '+w : w;
+    if(ctx.measureText(t).width > maxW && cur){ lines.push(cur); cur=w; } else cur=t; }
+  if(cur) lines.push(cur); return lines;
+}
+
+$('shot').onclick = ()=>{
+  if(!video.videoWidth){ toast('கேமரா தயாராகவில்லை'); return; }
+  const w = video.videoWidth, h = video.videoHeight;
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d');
+  ctx.drawImage(video, 0, 0, w, h);
+
+  const fs = Math.round(Math.min(w,h)/28), pad = fs*0.7, lh = fs*1.35;
+  ctx.font = `${fs}px sans-serif`;
+  const lines = [];
+  if(address) lines.push(...wrap(ctx, address, w - pad*2).slice(0,3));
+  lines.push(pos ? `Lat: ${pos.lat.toFixed(6)}   Long: ${pos.lon.toFixed(6)}` : 'Location not available');
+  if(pos) lines.push(`Accuracy: ±${Math.round(pos.acc)} m` + (pos.alt!=null ? `   Alt: ${Math.round(pos.alt)} m` : ''));
+  lines.push(new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'medium'}));
+
+  const bh = lines.length*lh + pad*1.4;
+  ctx.fillStyle = 'rgba(0,0,0,.6)';
+  ctx.fillRect(0, h-bh, w, bh);
+  ctx.fillStyle = '#fff'; ctx.textBaseline = 'top';
+  lines.forEach((l,i)=> ctx.fillText(l, pad, h-bh+pad*0.7+i*lh));
+
+  cv.toBlob(b=>{
+    lastBlob = b;
+    $('pimg').src = URL.createObjectURL(b);
+    $('preview').style.display = 'flex';
+  }, 'image/jpeg', 0.92);
+};
+
+$('retake').onclick = ()=>{ $('preview').style.display='none'; };
+
+/* ---------- Save / Share ---------- */
+function blobToBase64(b){ return new Promise((res,rej)=>{ const r=new FileReader();
+  r.onload=()=>res(r.result.split(',')[1]); r.onerror=rej; r.readAsDataURL(b); }); }
+
+$('share').onclick = async ()=>{
+  if(!lastBlob) return;
+  const name = 'GPS_' + new Date().toISOString().replace(/[:.]/g,'-') + '.jpg';
+  try{
+    const P = window.Capacitor && window.Capacitor.Plugins;
+    if(P && P.Filesystem && P.Share){
+      const data = await blobToBase64(lastBlob);
+      const f = await P.Filesystem.writeFile({ path:name, data, directory:'CACHE' });
+      await P.Share.share({ title:'GPS Photo', files:[f.uri] });
+    }else if(navigator.canShare && navigator.canShare({files:[new File([lastBlob],name,{type:'image/jpeg'})]})){
+      await navigator.share({ files:[new File([lastBlob],name,{type:'image/jpeg'})] });
+    }else{
+      const a=document.createElement('a'); a.href=URL.createObjectURL(lastBlob); a.download=name; a.click();
+    }
+  }catch(e){ if(!String(e).includes('cancel')) toast('பகிர முடியவில்லை: '+e.message, 4000); }
+};
+
+startCamera();
+startGPS();
+</script>
+</body>
+</html>
